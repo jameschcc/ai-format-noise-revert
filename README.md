@@ -1,5 +1,8 @@
 # ai-format-noise-revert
 
+<img width="2719" height="966" alt="image" src="https://github.com/user-attachments/assets/818c95b1-f9fb-4d3f-93b7-067499be7a40" />
+
+
 **Revert AI-generated formatting noise. Keep the logic, drop the churn.**
 
 AI agents often make real code edits and then run a formatter across the file.
