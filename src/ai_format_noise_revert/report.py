@@ -223,12 +223,12 @@ def render_html_report(results: list[ProcessResult]) -> str:
   <title>ai-fmt-revert report</title>
   <style>
     :root {{
-      --page-bg: #f6f8fb;
+      --page-bg: #e7feff;
       --surface: #ffffff;
       --surface-subtle: #f6f8fa;
       --surface-strong: #eef2f7;
       --border: #d0d7de;
-      --border-muted: #e6ebf1;
+      --border-muted: #00000015;
       --text: #1f2328;
       --muted: #59636e;
       --heading: #0f1720;
@@ -249,7 +249,7 @@ def render_html_report(results: list[ProcessResult]) -> str:
       background: linear-gradient(180deg, #ffffff 0%, var(--page-bg) 180px);
     }}
     .page {{
-      max-width: 1500px;
+      max-width: calc(max(90vw,1000px));
       margin: 0 auto;
       padding: 28px 20px 48px;
     }}
@@ -427,10 +427,7 @@ def render_html_report(results: list[ProcessResult]) -> str:
     .line-add {{ background: var(--add-line); }}
     .line-remove {{ background: var(--remove-line); }}
     .diff-add {{
-      background: var(--add-bg);
       color: var(--add-fg);
-      border-radius: 3px;
-      box-shadow: inset 0 0 0 1px rgba(17, 99, 41, 0.16);
     }}
     .diff-remove {{
       background: var(--remove-bg);
