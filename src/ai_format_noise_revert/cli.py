@@ -40,6 +40,11 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Deprecated compatibility flag; reports are generated and opened automatically",
     )
+    parser.add_argument(
+        "--no-report",
+        action="store_true",
+        help="Disable HTML report generation and browser opening for automation or wrapper CLIs",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose output")
     return parser
 
@@ -136,11 +141,12 @@ def main(argv: list[str] | None = None) -> int:
 
     results = [process_file(path, create_backup=args.backup) for path in targets]
 
-    report_path = _resolve_report_path(args.html_report)
-    write_html_report(report_path, results)
-    if args.verbose:
-        print(f"[report] {report_path}: wrote HTML diff report")
-    webbrowser.open(report_path.resolve().as_uri())
+    if not args.no_report:
+        report_path = _resolve_report_path(args.html_report)
+        write_html_report(report_path, results)
+        if args.verbose:
+            print(f"[report] {report_path}: wrote HTML diff report")
+        webbrowser.open(report_path.resolve().as_uri())
 
     updated = 0
     errors = 0

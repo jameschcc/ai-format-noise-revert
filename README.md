@@ -59,6 +59,9 @@ ai-fmt-revert --dir lib
 # Use a custom report filename and it will still open automatically
 ai-fmt-revert --dir lib --html-report diff-report.html
 
+# Disable report generation and browser opening entirely
+ai-fmt-revert --dir lib --no-report
+
 # Legacy compatibility flag; no longer required
 ai-fmt-revert --dir lib --open-report
 ```
@@ -71,12 +74,15 @@ ai-fmt-revert --dir lib --open-report
 | `-b, --backup` | Create a backup of the original file (e.g., `file.dart.bak`) |
 | `--html-report` | Optional custom output path for the HTML diff report; the report is always opened automatically |
 | `--open-report` | Compatibility flag only; reports are already generated and opened automatically |
+| `--no-report` | Disable HTML report generation and browser opening entirely |
 | `-v, --verbose` | Enable verbose output |
 | `-h, --help` | Show help message |
 
 ## HTML Report
 
 Every run writes a single self-contained HTML report and opens it automatically after generation.
+
+If you pass `--no-report`, the tool skips report generation and does not open the browser.
 
 - Left side: file content from Git `HEAD`
 - Right side: cleaned output after formatting noise is reverted

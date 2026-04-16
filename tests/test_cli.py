@@ -73,6 +73,7 @@ class ProcessFileTests(unittest.TestCase):
             self.assertIn("After (cleaned)", report_text)
             self.assertIn("diff-add", report_text)
             self.assertIn("diff-remove", report_text)
+            self.assertIn("<col class=\"col-line-number\">", report_text)
             mock_open.assert_called_once()
 
     def test_main_uses_default_report_name_and_auto_opens_without_flags(self) -> None:
@@ -104,6 +105,36 @@ class ProcessFileTests(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             self.assertTrue(report_path.exists())
             mock_open.assert_called_once_with(report_path.resolve().as_uri())
+
+    def test_main_no_report_disables_report_generation_and_open(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            repo = Path(temp_dir)
+            file_path = repo / "example.py"
+            report_path = repo / "report.html"
+            file_path.write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+
+            _run(["git", "init"], repo)
+            _run(["git", "config", "user.name", "Test User"], repo)
+            _run(["git", "config", "user.email", "test@example.com"], repo)
+            _run(["git", "add", "example.py"], repo)
+            _run(["git", "commit", "-m", "initial"], repo)
+
+            file_path.write_text("def add( a , b ) :\n  return a - b\n", encoding="utf-8")
+
+            with patch("ai_format_noise_revert.cli.webbrowser.open") as mock_open:
+                exit_code = main(
+                    [
+                        "--file",
+                        str(file_path),
+                        "--html-report",
+                        str(report_path),
+                        "--no-report",
+                    ]
+                )
+
+            self.assertEqual(exit_code, 0)
+            self.assertFalse(report_path.exists())
+            mock_open.assert_not_called()
 
 
 if __name__ == "__main__":

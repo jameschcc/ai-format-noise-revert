@@ -182,6 +182,12 @@ def _render_entry(file_path: Path, original_text: str, updated_text: str, status
         f'<div class="file-header"><h2>{escape(str(file_path))}</h2><span class="status-pill">{escape(status)}</span></div>'
         '<div class="table-wrap">'
         '<table class="diff-table">'
+      '<colgroup>'
+      '<col class="col-line-number">'
+      '<col class="col-code">'
+      '<col class="col-line-number">'
+      '<col class="col-code">'
+      '</colgroup>'
         '<thead><tr><th colspan="2">Before (HEAD)</th><th colspan="2">After (cleaned)</th></tr></thead>'
         f"<tbody>{row_html}</tbody>"
         "</table>"
@@ -307,6 +313,8 @@ def render_html_report(results: list[ProcessResult]) -> str:
       font-family: Consolas, "SFMono-Regular", monospace;
       font-size: 13px;
     }}
+    .diff-table col.col-line-number {{ width: 5em; }}
+    .diff-table col.col-code {{ width: auto; }}
     .diff-table th {{
       position: sticky;
       top: 0;
@@ -321,15 +329,14 @@ def render_html_report(results: list[ProcessResult]) -> str:
       border-bottom: 1px solid rgba(216, 203, 185, 0.45);
     }}
     .line-number {{
-      width: 5em;
       padding: 10px 12px;
       text-align: right;
+      white-space: nowrap;
       color: #998d7d;
       user-select: none;
       background: rgba(248, 242, 231, 0.7);
     }}
     .code-cell {{
-      width: calc(50% - 5em);
       padding: 0;
       background: rgba(255, 255, 255, 0.58);
     }}
@@ -367,7 +374,7 @@ def render_html_report(results: list[ProcessResult]) -> str:
       .page {{ padding: 28px 12px 40px; }}
       .file-card {{ padding: 12px; border-radius: 18px; }}
       .diff-table {{ font-size: 12px; }}
-      .line-number {{ width: 5em; padding: 8px; }}
+      .line-number {{ padding: 8px; }}
     }}
   </style>
 </head>
