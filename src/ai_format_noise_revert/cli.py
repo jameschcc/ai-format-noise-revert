@@ -33,12 +33,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--html-report",
         type=Path,
-        help="Write a single-page side-by-side HTML report of HEAD vs cleaned output",
+        help="Optional custom path for the single-page side-by-side HTML report",
     )
     parser.add_argument(
         "--open-report",
         action="store_true",
-        help="Open the generated HTML report in the default browser (now implicit whenever a report is generated)",
+        help="Deprecated compatibility flag; reports are generated and opened automatically",
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose output")
     return parser
@@ -136,12 +136,11 @@ def main(argv: list[str] | None = None) -> int:
 
     results = [process_file(path, create_backup=args.backup) for path in targets]
 
-    if args.html_report is not None or args.open_report:
-        report_path = _resolve_report_path(args.html_report)
-        write_html_report(report_path, results)
-        if args.verbose:
-            print(f"[report] {report_path}: wrote HTML diff report")
-        webbrowser.open(report_path.resolve().as_uri())
+    report_path = _resolve_report_path(args.html_report)
+    write_html_report(report_path, results)
+    if args.verbose:
+        print(f"[report] {report_path}: wrote HTML diff report")
+    webbrowser.open(report_path.resolve().as_uri())
 
     updated = 0
     errors = 0

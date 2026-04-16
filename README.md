@@ -53,8 +53,14 @@ ai-fmt-revert --dir path/to/your/src
 # Keep a .bak copy before rewriting files
 ai-fmt-revert --dir lib --backup --verbose
 
-# Generate a side-by-side HTML report and open it in your browser
-ai-fmt-revert --dir lib --html-report diff-report.html --open-report
+# Run cleanup, and a side-by-side HTML report will be generated and opened automatically
+ai-fmt-revert --dir lib
+
+# Use a custom report filename and it will still open automatically
+ai-fmt-revert --dir lib --html-report diff-report.html
+
+# Legacy compatibility flag; no longer required
+ai-fmt-revert --dir lib --open-report
 ```
 
 ### Options
@@ -63,14 +69,14 @@ ai-fmt-revert --dir lib --html-report diff-report.html --open-report
 | `-f, --file` | Path to a single file (required if `--dir` is not used) |
 | `-d, --dir` | Path to a directory (processes all files recursively) |
 | `-b, --backup` | Create a backup of the original file (e.g., `file.dart.bak`) |
-| `--html-report` | Write a single-page side-by-side HTML diff report |
-| `--open-report` | Open the generated HTML report in the default browser |
+| `--html-report` | Optional custom output path for the HTML diff report; the report is always opened automatically |
+| `--open-report` | Compatibility flag only; reports are already generated and opened automatically |
 | `-v, --verbose` | Enable verbose output |
 | `-h, --help` | Show help message |
 
 ## HTML Report
 
-The report is a single self-contained HTML file.
+Every run writes a single self-contained HTML report and opens it automatically after generation.
 
 - Left side: file content from Git `HEAD`
 - Right side: cleaned output after formatting noise is reverted
