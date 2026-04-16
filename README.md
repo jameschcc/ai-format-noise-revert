@@ -5,15 +5,24 @@ This tool removes formatting noise and keeps only the real code changes.
 
 <img width="2719" height="966" alt="image" src="https://github.com/user-attachments/assets/818c95b1-f9fb-4d3f-93b7-067499be7a40" />
 
+Example HTML review report generated after cleanup.
+
 ## Why this matters
 
-Before cleanup: AI or formatters 'helps' us turn a tiny edit into a giant noisy diff.
-
-<img width="85" height="804" alt="image" src="https://github.com/user-attachments/assets/f76a2d9a-16e5-4a4c-affb-19d96b6bd011" />
-
-After cleanup: only the exact meaningful diff remains.
-
-<img width="43" height="362" alt="image" src="https://github.com/user-attachments/assets/f1675b35-1345-4ff3-a97e-f667c148cae6" />
+<table>
+	<tr>
+		<td valign="top"><strong>Before cleanup</strong></td>
+		<td valign="top"><strong>After cleanup</strong></td>
+	</tr>
+	<tr>
+		<td valign="top">AI or formatters help turn a tiny edit into a giant noisy diff.</td>
+		<td valign="top">Only the exact meaningful diff remains.</td>
+	</tr>
+	<tr>
+		<td valign="top"><img width="85" height="804" alt="Before cleanup diff" src="https://github.com/user-attachments/assets/f76a2d9a-16e5-4a4c-affb-19d96b6bd011" /></td>
+		<td valign="top"><img width="43" height="362" alt="After cleanup diff" src="https://github.com/user-attachments/assets/f1675b35-1345-4ff3-a97e-f667c148cae6" /></td>
+	</tr>
+</table>
 
 
 **Revert AI-generated formatting noise. Keep the logic, drop the churn.**
