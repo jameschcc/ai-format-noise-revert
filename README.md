@@ -87,7 +87,7 @@ If you pass `--no-report`, the tool skips report generation and does not open th
 - Left side: file content from Git `HEAD`
 - Right side: cleaned output after formatting noise is reverted
 - Top summary: changed files, added lines, removed lines
-- Per-file overview bar: rough distribution of changes across the file
+- Per-file overview bar: rough distribution of changes across the file, clickable to jump to the corresponding changed block
 - Red highlights: removed code
 - Green highlights: added code
 
@@ -117,5 +117,5 @@ This is useful when you want a quick visual review of the meaningful diff after 
 - Very large structural rewrites can still require manual review.
 
 ## License
-MIT
+GPL-3.0-only
 

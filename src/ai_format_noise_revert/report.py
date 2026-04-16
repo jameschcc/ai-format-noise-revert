@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from html import escape
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -33,6 +34,11 @@ class DiffStats:
     removed_lines: int
     total_rows: int
     segments: tuple[OverviewSegment, ...]
+
+
+def _slugify(value: str) -> str:
+  slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+  return slug or "file"
 
 
 def _wrap_segments(text: str, tag: str, matcher: SequenceMatcher[str]) -> str:
@@ -220,22 +226,24 @@ def _diff_stats(rows: list[DiffLine]) -> DiffStats:
     )
 
 
-def _render_overview(stats: DiffStats) -> str:
-    if not stats.segments:
-        return '<div class="diff-overview"><span class="overview-empty"></span></div>'
+def _render_overview(stats: DiffStats, entry_id: str) -> str:
+  if not stats.segments:
+    return '<div class="diff-overview"><span class="overview-empty"></span></div>'
 
-    segment_html = []
-    for segment in stats.segments:
-        left = segment.start_row / stats.total_rows * 100
-        width = max((segment.end_row - segment.start_row) / stats.total_rows * 100, 0.8)
-        segment_html.append(
-            f'<span class="overview-segment seg-{segment.kind}" style="left: {left:.3f}%; width: {width:.3f}%"></span>'
-        )
+  segment_html: list[str] = []
+  for segment in stats.segments:
+    left = segment.start_row / stats.total_rows * 100
+    width = max((segment.end_row - segment.start_row) / stats.total_rows * 100, 0.8)
+    target_id = f"{entry_id}-row-{segment.start_row + 1}"
+    segment_html.append(
+      f'<a class="overview-segment seg-{segment.kind}" href="#{target_id}" style="left: {left:.3f}%; width: {width:.3f}%" title="Jump to {segment.kind} block"></a>'
+    )
 
-    return f'<div class="diff-overview">{"".join(segment_html)}</div>'
+  return f'<div class="diff-overview">{"".join(segment_html)}</div>'
 
 
 def _render_entry(file_path: Path, original_text: str, updated_text: str, status: str) -> str:
+  entry_id = _slugify(str(file_path))
   rows = _line_rows(original_text, updated_text)
   if not rows:
     rows = [DiffLine(" ", " ", "", "", "", "")]
@@ -243,20 +251,20 @@ def _render_entry(file_path: Path, original_text: str, updated_text: str, status
   stats = _diff_stats(rows)
   row_html = "".join(
     "<tr>"
-    f'<td class="line-number">{row.left_number}</td>'
+    f'<td id="{entry_id}-row-{index}" class="line-number">{row.left_number}</td>'
     f'<td class="code-cell {row.left_class}"><pre>{row.left_html}</pre></td>'
     f'<td class="line-number">{row.right_number}</td>'
     f'<td class="code-cell {row.right_class}"><pre>{row.right_html}</pre></td>'
     "</tr>"
-    for row in rows
+    for index, row in enumerate(rows, start=1)
   )
 
   return (
-    '<section class="file-card">'
+    f'<section id="{entry_id}" class="file-card">'
     '<div class="file-header">'
     '<div class="file-header-main">'
     f'<h2>{escape(str(file_path))}</h2>'
-    f'{_render_overview(stats)}'
+    f'{_render_overview(stats, entry_id)}'
     '</div>'
     '<div class="file-header-meta">'
     f'<span class="diff-stat stat-added">+{stats.added_lines}</span>'
@@ -359,6 +367,34 @@ def render_html_report(results: list[ProcessResult]) -> str:
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
+    }}
+    .brand {{
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }}
+    .brand-mark {{
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
+      color: var(--accent);
+    }}
+    .brand-copy {{
+      display: grid;
+      gap: 2px;
+    }}
+    .brand-name {{
+      color: var(--heading);
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+    }}
+    .brand-slogan {{
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.2;
     }}
     .hero h1 {{
       margin: 0;
@@ -523,6 +559,7 @@ def render_html_report(results: list[ProcessResult]) -> str:
       top: 0;
       bottom: 0;
       border-radius: 999px;
+      display: block;
     }}
     .seg-add {{ background: #2da44e; }}
     .seg-remove {{ background: #cf222e; }}
@@ -565,6 +602,7 @@ def render_html_report(results: list[ProcessResult]) -> str:
       user-select: none;
       background: var(--surface-subtle);
       border-right: 1px solid var(--border-muted);
+      scroll-margin-top: 84px;
     }}
     .code-cell {{
       padding: 0;
@@ -616,7 +654,17 @@ def render_html_report(results: list[ProcessResult]) -> str:
   <main class=\"page\">
     <header class=\"hero\">
       <div class="hero-top">
-        <h1>What changed</h1>
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <rect x="8" y="10" width="48" height="44" rx="10" fill="currentColor" opacity="0.12"></rect>
+            <path d="M18 23h28M18 32h18M18 41h12" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path>
+            <path d="M42 23l8 9-8 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <div class="brand-copy">
+            <div class="brand-name">ai-fmt-revert</div>
+            <div class="brand-slogan">Keep the logic, drop the churn.</div>
+          </div>
+        </div>
         <div class="summary-stats">
           <div class="summary"><strong>{changed_count}</strong> file(s) changed</div>
           <div class="summary stat-added">+{total_added} line(s)</div>

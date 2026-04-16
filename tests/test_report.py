@@ -27,6 +27,13 @@ class HtmlReportTests(unittest.TestCase):
         self.assertIn("example.py", html)
         self.assertIn("diff-add", html)
         self.assertIn("diff-remove", html)
+        self.assertIn('href="#example-py-row-2"', html)
+        self.assertIn('id="example-py-row-2"', html)
+        self.assertIn("ai-fmt-revert", html)
+        self.assertIn("Keep the logic, drop the churn.", html)
+        self.assertIn("brand-mark", html)
+        self.assertIn('href="#example-py-row-2"', html)
+        self.assertIn('id="example-py-row-2"', html)
 
 
 if __name__ == "__main__":

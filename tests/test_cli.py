@@ -77,6 +77,7 @@ class ProcessFileTests(unittest.TestCase):
             self.assertIn("diff-overview", report_text)
             self.assertIn("+1 line(s)", report_text)
             self.assertIn("-1 line(s)", report_text)
+            self.assertIn("href=\"#example-py-row-2\"", report_text)
             mock_open.assert_called_once()
 
     def test_main_uses_default_report_name_and_auto_opens_without_flags(self) -> None:
