@@ -68,7 +68,8 @@ class ProcessFileTests(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             self.assertTrue(report_path.exists())
             report_text = report_path.read_text(encoding="utf-8")
-            self.assertIn("What changed", report_text)
+            self.assertIn("ai-fmt-revert", report_text)
+            self.assertIn("Keep the logic, drop the churn.", report_text)
             self.assertIn("Before (HEAD)", report_text)
             self.assertIn("After (cleaned)", report_text)
             self.assertIn("diff-add", report_text)
@@ -77,7 +78,9 @@ class ProcessFileTests(unittest.TestCase):
             self.assertIn("diff-overview", report_text)
             self.assertIn("+1 line(s)", report_text)
             self.assertIn("-1 line(s)", report_text)
-            self.assertIn("href=\"#example-py-row-2\"", report_text)
+            self.assertIn("title=\"Jump to change block\"", report_text)
+            self.assertIn("-row-2\"", report_text)
+            self.assertIn("id=\"", report_text)
             mock_open.assert_called_once()
 
     def test_main_uses_default_report_name_and_auto_opens_without_flags(self) -> None:
