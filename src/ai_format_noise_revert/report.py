@@ -179,15 +179,18 @@ def _render_entry(file_path: Path, original_text: str, updated_text: str, status
 
     return (
         '<section class="file-card">'
-        f'<div class="file-header"><h2>{escape(str(file_path))}</h2><span class="status-pill">{escape(status)}</span></div>'
+        '<div class="file-header">'
+        f'<h2>{escape(str(file_path))}</h2>'
+        f'<span class="status-pill status-{escape(status)}">{escape(status)}</span>'
+        '</div>'
         '<div class="table-wrap">'
         '<table class="diff-table">'
-      '<colgroup>'
-      '<col class="col-line-number">'
-      '<col class="col-code">'
-      '<col class="col-line-number">'
-      '<col class="col-code">'
-      '</colgroup>'
+        '<colgroup>'
+        '<col class="col-line-number">'
+        '<col class="col-code">'
+        '<col class="col-line-number">'
+        '<col class="col-code">'
+        '</colgroup>'
         '<thead><tr><th colspan="2">Before (HEAD)</th><th colspan="2">After (cleaned)</th></tr></thead>'
         f"<tbody>{row_html}</tbody>"
         "</table>"
@@ -220,159 +223,234 @@ def render_html_report(results: list[ProcessResult]) -> str:
   <title>ai-fmt-revert report</title>
   <style>
     :root {{
-      --bg: #f4efe6;
-      --surface: rgba(255, 252, 247, 0.92);
-      --border: #d8cbb9;
-      --text: #201a14;
-      --muted: #6b6258;
-      --add-bg: #e0f4dd;
-      --add-fg: #1f5d2f;
-      --remove-bg: #f8dfdf;
-      --remove-fg: #8d2121;
-      --shadow: 0 24px 60px rgba(62, 41, 18, 0.12);
+      --page-bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-subtle: #f6f8fa;
+      --surface-strong: #eef2f7;
+      --border: #d0d7de;
+      --border-muted: #e6ebf1;
+      --text: #1f2328;
+      --muted: #59636e;
+      --heading: #0f1720;
+      --accent: #0969da;
+      --add-bg: #e7f6ec;
+      --add-line: #d8f0df;
+      --add-fg: #116329;
+      --remove-bg: #ffebe9;
+      --remove-line: #ffd8d3;
+      --remove-fg: #b42318;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.06);
     }}
     * {{ box-sizing: border-box; }}
     body {{
       margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
       color: var(--text);
-      background:
-        radial-gradient(circle at top left, rgba(146, 196, 125, 0.2), transparent 32%),
-        radial-gradient(circle at top right, rgba(198, 109, 91, 0.16), transparent 26%),
-        linear-gradient(180deg, #fbf7f0, var(--bg));
+      background: linear-gradient(180deg, #ffffff 0%, var(--page-bg) 180px);
     }}
     .page {{
-      max-width: 1400px;
+      max-width: 1500px;
       margin: 0 auto;
-      padding: 48px 24px 64px;
+      padding: 28px 20px 48px;
     }}
     .hero {{
       display: grid;
-      gap: 8px;
-      margin-bottom: 28px;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }}
+    .hero-top {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }}
     .hero h1 {{
       margin: 0;
-      font-size: clamp(2rem, 4vw, 3.25rem);
-      line-height: 1;
-      letter-spacing: -0.03em;
+      color: var(--heading);
+      font-size: clamp(1.35rem, 2vw, 1.75rem);
+      line-height: 1.2;
+      font-weight: 650;
+      letter-spacing: -0.02em;
     }}
     .hero p {{
       margin: 0;
-      max-width: 72ch;
+      max-width: 86ch;
       color: var(--muted);
-      font-size: 1rem;
+      font-size: 0.95rem;
+      line-height: 1.55;
     }}
     .summary {{
       display: inline-flex;
-      width: fit-content;
-      gap: 12px;
-      padding: 10px 14px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 999px;
-      background: rgba(255, 252, 247, 0.75);
+      background: var(--surface-subtle);
+      color: var(--heading);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }}
+    .legend {{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }}
+    .legend-item {{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       color: var(--muted);
+      font-size: 0.86rem;
+    }}
+    .legend-swatch {{
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }}
+    .legend-swatch.add {{
+      background: var(--add-line);
+      border-color: #a6d8b4;
+    }}
+    .legend-swatch.remove {{
+      background: var(--remove-line);
+      border-color: #e9b0a7;
     }}
     .file-card {{
-      margin-top: 24px;
-      padding: 18px;
+      margin-top: 16px;
       border: 1px solid var(--border);
-      border-radius: 24px;
+      border-radius: 12px;
       background: var(--surface);
       box-shadow: var(--shadow);
-      backdrop-filter: blur(14px);
+      overflow: hidden;
     }}
     .file-header {{
       display: flex;
       justify-content: space-between;
       gap: 16px;
       align-items: center;
-      margin-bottom: 16px;
       flex-wrap: wrap;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
     }}
     .file-header h2 {{
       margin: 0;
-      font-size: 1.05rem;
+      color: var(--heading);
+      font-size: 0.98rem;
+      font-weight: 600;
       overflow-wrap: anywhere;
     }}
     .status-pill {{
-      padding: 6px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid var(--border);
       color: var(--muted);
-      font-size: 0.9rem;
+      background: var(--surface);
+      font-size: 0.75rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }}
-    .table-wrap {{ overflow-x: auto; }}
+    .status-updated {{
+      color: var(--add-fg);
+      border-color: #b7dfc1;
+      background: #f1fbf4;
+    }}
+    .status-unchanged {{
+      color: #475467;
+    }}
+    .status-error {{
+      color: var(--remove-fg);
+      border-color: #f1b8ae;
+      background: #fff5f4;
+    }}
+    .table-wrap {{ overflow-x: auto; background: var(--surface); }}
     .diff-table {{
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
       table-layout: fixed;
-      font-family: Consolas, "SFMono-Regular", monospace;
+      font-family: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
       font-size: 13px;
+      line-height: 1.45;
     }}
     .diff-table col.col-line-number {{ width: 5em; }}
     .diff-table col.col-code {{ width: auto; }}
     .diff-table th {{
       position: sticky;
       top: 0;
-      background: #f8f2e7;
+      z-index: 1;
+      background: var(--surface-subtle);
       color: var(--muted);
       text-align: left;
-      padding: 12px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
       border-bottom: 1px solid var(--border);
     }}
+    .diff-table th:first-child {{ border-right: 1px solid var(--border); }}
     .diff-table td {{
       vertical-align: top;
-      border-bottom: 1px solid rgba(216, 203, 185, 0.45);
+      border-bottom: 1px solid var(--border-muted);
     }}
     .line-number {{
-      padding: 10px 12px;
+      padding: 8px 10px;
       text-align: right;
       white-space: nowrap;
-      color: #998d7d;
+      color: #8c959f;
       user-select: none;
-      background: rgba(248, 242, 231, 0.7);
+      background: var(--surface-subtle);
+      border-right: 1px solid var(--border-muted);
     }}
     .code-cell {{
       padding: 0;
-      background: rgba(255, 255, 255, 0.58);
+      background: var(--surface);
     }}
     .code-cell pre {{
       margin: 0;
-      padding: 10px 12px;
-      white-space: pre-wrap;
+      padding: 8px 12px;
+      white-space: pre;
+      overflow-x: auto;
       word-break: break-word;
-      min-height: 39px;
+      min-height: 35px;
     }}
-    .line-add {{ background: rgba(224, 244, 221, 0.62); }}
-    .line-remove {{ background: rgba(248, 223, 223, 0.62); }}
+    .line-add {{ background: var(--add-line); }}
+    .line-remove {{ background: var(--remove-line); }}
     .diff-add {{
       background: var(--add-bg);
       color: var(--add-fg);
-      outline: 1px solid rgba(31, 93, 47, 0.2);
-      border-radius: 4px;
+      border-radius: 3px;
+      box-shadow: inset 0 0 0 1px rgba(17, 99, 41, 0.16);
     }}
     .diff-remove {{
       background: var(--remove-bg);
       color: var(--remove-fg);
-      outline: 1px solid rgba(141, 33, 33, 0.2);
-      border-radius: 4px;
+      border-radius: 3px;
+      box-shadow: inset 0 0 0 1px rgba(180, 35, 24, 0.16);
     }}
     .empty-state {{
-      margin-top: 24px;
+      margin-top: 16px;
       padding: 32px;
       border: 1px dashed var(--border);
-      border-radius: 24px;
-      background: rgba(255, 252, 247, 0.72);
+      border-radius: 12px;
+      background: var(--surface);
       color: var(--muted);
       text-align: center;
     }}
     @media (max-width: 900px) {{
-      .page {{ padding: 28px 12px 40px; }}
-      .file-card {{ padding: 12px; border-radius: 18px; }}
+      .page {{ padding: 16px 10px 32px; }}
+      .hero {{ padding: 14px; }}
+      .file-card {{ border-radius: 10px; }}
       .diff-table {{ font-size: 12px; }}
       .line-number {{ padding: 8px; }}
     }}
@@ -381,9 +459,15 @@ def render_html_report(results: list[ProcessResult]) -> str:
 <body>
   <main class=\"page\">
     <header class=\"hero\">
-      <h1>What changed</h1>
-      <p>Left is the file from Git HEAD. Right is the cleaned output after formatter-noise reversion. Removed code is highlighted in red and added code is highlighted in green.</p>
-      <div class=\"summary\">{changed_count} file(s) with meaningful diffs</div>
+      <div class="hero-top">
+        <h1>What changed</h1>
+        <div class="summary">{changed_count} file(s) with meaningful diffs</div>
+      </div>
+      <p>Left is the file from Git HEAD. Right is the cleaned output after formatter-noise reversion, using a side-by-side review layout similar to a code review diff.</p>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-swatch remove"></span>Removed</span>
+        <span class="legend-item"><span class="legend-swatch add"></span>Added</span>
+      </div>
     </header>
     {''.join(entries)}
   </main>
