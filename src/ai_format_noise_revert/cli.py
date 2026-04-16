@@ -6,8 +6,10 @@ from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
+import webbrowser
 
 from .core import iter_supported_files, is_supported_file, merge_original_formatting
+from .report import write_html_report
 
 
 @dataclass(frozen=True)
@@ -15,6 +17,8 @@ class ProcessResult:
     file_path: Path
     status: str
     message: str
+    original_text: str | None = None
+    updated_text: str | None = None
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -26,6 +30,16 @@ def _build_parser() -> argparse.ArgumentParser:
     target_group.add_argument("-f", "--file", type=Path, help="Path to a single file to process")
     target_group.add_argument("-d", "--dir", type=Path, help="Path to a directory to process recursively")
     parser.add_argument("-b", "--backup", action="store_true", help="Create a .bak copy before rewriting a file")
+    parser.add_argument(
+        "--html-report",
+        type=Path,
+        help="Write a single-page side-by-side HTML report of HEAD vs cleaned output",
+    )
+    parser.add_argument(
+        "--open-report",
+        action="store_true",
+        help="Open the generated HTML report in the default browser (now implicit whenever a report is generated)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose output")
     return parser
 
@@ -77,14 +91,26 @@ def process_file(file_path: Path, create_backup: bool = False) -> ProcessResult:
     merged_text = merge_original_formatting(original_text, current_text)
 
     if merged_text == current_text:
-        return ProcessResult(file_path, "unchanged", "no formatting noise detected")
+        return ProcessResult(
+            file_path,
+            "unchanged",
+            "no formatting noise detected",
+            original_text=original_text,
+            updated_text=merged_text,
+        )
 
     if create_backup:
         backup_path = file_path.with_name(f"{file_path.name}.bak")
         shutil.copy2(file_path, backup_path)
 
     file_path.write_text(merged_text, encoding="utf-8", newline="")
-    return ProcessResult(file_path, "updated", "rewrote file using HEAD formatting")
+    return ProcessResult(
+        file_path,
+        "updated",
+        "rewrote file using HEAD formatting",
+        original_text=original_text,
+        updated_text=merged_text,
+    )
 
 
 def _collect_targets(file_path: Path | None, dir_path: Path | None) -> list[Path]:
@@ -92,6 +118,12 @@ def _collect_targets(file_path: Path | None, dir_path: Path | None) -> list[Path
         return [file_path]
     assert dir_path is not None
     return iter_supported_files(dir_path)
+
+
+def _resolve_report_path(report_path: Path | None) -> Path:
+    if report_path is not None:
+        return report_path
+    return Path.cwd() / "ai-fmt-revert-report.html"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -103,6 +135,13 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("no supported files found")
 
     results = [process_file(path, create_backup=args.backup) for path in targets]
+
+    if args.html_report is not None or args.open_report:
+        report_path = _resolve_report_path(args.html_report)
+        write_html_report(report_path, results)
+        if args.verbose:
+            print(f"[report] {report_path}: wrote HTML diff report")
+        webbrowser.open(report_path.resolve().as_uri())
 
     updated = 0
     errors = 0

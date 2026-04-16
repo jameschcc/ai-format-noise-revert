@@ -52,6 +52,9 @@ ai-fmt-revert --dir path/to/your/src
 
 # Keep a .bak copy before rewriting files
 ai-fmt-revert --dir lib --backup --verbose
+
+# Generate a side-by-side HTML report and open it in your browser
+ai-fmt-revert --dir lib --html-report diff-report.html --open-report
 ```
 
 ### Options
@@ -60,8 +63,21 @@ ai-fmt-revert --dir lib --backup --verbose
 | `-f, --file` | Path to a single file (required if `--dir` is not used) |
 | `-d, --dir` | Path to a directory (processes all files recursively) |
 | `-b, --backup` | Create a backup of the original file (e.g., `file.dart.bak`) |
+| `--html-report` | Write a single-page side-by-side HTML diff report |
+| `--open-report` | Open the generated HTML report in the default browser |
 | `-v, --verbose` | Enable verbose output |
 | `-h, --help` | Show help message |
+
+## HTML Report
+
+The report is a single self-contained HTML file.
+
+- Left side: file content from Git `HEAD`
+- Right side: cleaned output after formatting noise is reverted
+- Red highlights: removed code
+- Green highlights: added code
+
+This is useful when you want a quick visual review of the meaningful diff after cleanup.
 
 ## Requirements
 
