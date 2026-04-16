@@ -20,6 +20,21 @@ class DiffLine:
     right_number: str
 
 
+@dataclass(frozen=True)
+class OverviewSegment:
+    kind: str
+    start_row: int
+    end_row: int
+
+
+@dataclass(frozen=True)
+class DiffStats:
+    added_lines: int
+    removed_lines: int
+    total_rows: int
+    segments: tuple[OverviewSegment, ...]
+
+
 def _wrap_segments(text: str, tag: str, matcher: SequenceMatcher[str]) -> str:
     parts: list[str] = []
     for opcode, start, end, _, _ in matcher.get_opcodes():
@@ -162,60 +177,133 @@ def _line_rows(original_text: str, updated_text: str) -> list[DiffLine]:
     return rows
 
 
+def _classify_row(row: DiffLine) -> str | None:
+    if row.left_class and row.right_class:
+        return "change"
+    if row.right_class:
+        return "add"
+    if row.left_class:
+        return "remove"
+    return None
+
+
+def _diff_stats(rows: list[DiffLine]) -> DiffStats:
+    added_lines = 0
+    removed_lines = 0
+    segments: list[OverviewSegment] = []
+
+    active_kind: str | None = None
+    active_start = 0
+
+    for index, row in enumerate(rows):
+        if row.right_class == "line-add":
+            added_lines += 1
+        if row.left_class == "line-remove":
+            removed_lines += 1
+
+        kind = _classify_row(row)
+        if kind == active_kind:
+            continue
+        if active_kind is not None:
+            segments.append(OverviewSegment(active_kind, active_start, index))
+        active_kind = kind
+        active_start = index
+
+    if active_kind is not None:
+        segments.append(OverviewSegment(active_kind, active_start, len(rows)))
+
+    return DiffStats(
+        added_lines=added_lines,
+        removed_lines=removed_lines,
+        total_rows=max(len(rows), 1),
+        segments=tuple(segments),
+    )
+
+
+def _render_overview(stats: DiffStats) -> str:
+    if not stats.segments:
+        return '<div class="diff-overview"><span class="overview-empty"></span></div>'
+
+    segment_html = []
+    for segment in stats.segments:
+        left = segment.start_row / stats.total_rows * 100
+        width = max((segment.end_row - segment.start_row) / stats.total_rows * 100, 0.8)
+        segment_html.append(
+            f'<span class="overview-segment seg-{segment.kind}" style="left: {left:.3f}%; width: {width:.3f}%"></span>'
+        )
+
+    return f'<div class="diff-overview">{"".join(segment_html)}</div>'
+
+
 def _render_entry(file_path: Path, original_text: str, updated_text: str, status: str) -> str:
-    rows = _line_rows(original_text, updated_text)
-    if not rows:
-        rows = [DiffLine(" ", " ", "", "", "", "")]
+  rows = _line_rows(original_text, updated_text)
+  if not rows:
+    rows = [DiffLine(" ", " ", "", "", "", "")]
 
-    row_html = "".join(
-        "<tr>"
-        f'<td class="line-number">{row.left_number}</td>'
-        f'<td class="code-cell {row.left_class}"><pre>{row.left_html}</pre></td>'
-        f'<td class="line-number">{row.right_number}</td>'
-        f'<td class="code-cell {row.right_class}"><pre>{row.right_html}</pre></td>'
-        "</tr>"
-        for row in rows
-    )
+  stats = _diff_stats(rows)
+  row_html = "".join(
+    "<tr>"
+    f'<td class="line-number">{row.left_number}</td>'
+    f'<td class="code-cell {row.left_class}"><pre>{row.left_html}</pre></td>'
+    f'<td class="line-number">{row.right_number}</td>'
+    f'<td class="code-cell {row.right_class}"><pre>{row.right_html}</pre></td>'
+    "</tr>"
+    for row in rows
+  )
 
-    return (
-        '<section class="file-card">'
-        '<div class="file-header">'
-        f'<h2>{escape(str(file_path))}</h2>'
-        f'<span class="status-pill status-{escape(status)}">{escape(status)}</span>'
-        '</div>'
-        '<div class="table-wrap">'
-        '<table class="diff-table">'
-        '<colgroup>'
-        '<col class="col-line-number">'
-        '<col class="col-code">'
-        '<col class="col-line-number">'
-        '<col class="col-code">'
-        '</colgroup>'
-        '<thead><tr><th colspan="2">Before (HEAD)</th><th colspan="2">After (cleaned)</th></tr></thead>'
-        f"<tbody>{row_html}</tbody>"
-        "</table>"
-        "</div>"
-        "</section>"
-    )
+  return (
+    '<section class="file-card">'
+    '<div class="file-header">'
+    '<div class="file-header-main">'
+    f'<h2>{escape(str(file_path))}</h2>'
+    f'{_render_overview(stats)}'
+    '</div>'
+    '<div class="file-header-meta">'
+    f'<span class="diff-stat stat-added">+{stats.added_lines}</span>'
+    f'<span class="diff-stat stat-removed">-{stats.removed_lines}</span>'
+    f'<span class="status-pill status-{escape(status)}">{escape(status)}</span>'
+    '</div>'
+    '</div>'
+    '<div class="table-wrap">'
+    '<table class="diff-table">'
+    '<colgroup>'
+    '<col class="col-line-number">'
+    '<col class="col-code">'
+    '<col class="col-line-number">'
+    '<col class="col-code">'
+    '</colgroup>'
+    '<thead><tr><th colspan="2">Before (HEAD)</th><th colspan="2">After (cleaned)</th></tr></thead>'
+    f"<tbody>{row_html}</tbody>"
+    "</table>"
+    "</div>"
+    "</section>"
+  )
 
 
 def render_html_report(results: list[ProcessResult]) -> str:
-    entries: list[str] = []
-    changed_count = 0
+  entries: list[str] = []
+  changed_count = 0
+  total_added = 0
+  total_removed = 0
 
-    for result in results:
-        if result.original_text is None or result.updated_text is None:
-            continue
-        if result.original_text != result.updated_text:
-            changed_count += 1
-        entries.append(
-            _render_entry(result.file_path, result.original_text, result.updated_text, result.status)
-        )
+  for result in results:
+    if result.original_text is None or result.updated_text is None:
+      continue
 
-    if not entries:
-        entries.append('<section class="empty-state">No comparable files were available for the report.</section>')
+    if result.original_text != result.updated_text:
+      changed_count += 1
 
-    return f"""<!DOCTYPE html>
+    stats = _diff_stats(_line_rows(result.original_text, result.updated_text))
+    total_added += stats.added_lines
+    total_removed += stats.removed_lines
+    entries.append(
+      _render_entry(result.file_path, result.original_text, result.updated_text, result.status)
+    )
+
+  if not entries:
+    entries.append('<section class="empty-state">No comparable files were available for the report.</section>')
+
+  return f"""<!DOCTYPE html>
 <html lang=\"en\">
 <head>
   <meta charset=\"utf-8\">
@@ -239,6 +327,8 @@ def render_html_report(results: list[ProcessResult]) -> str:
       --remove-bg: #ffebe9;
       --remove-line: #ffd8d3;
       --remove-fg: #b42318;
+      --change-line: #fff1bf;
+      --change-fg: #9a6700;
       --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.06);
     }}
     * {{ box-sizing: border-box; }}
@@ -297,6 +387,12 @@ def render_html_report(results: list[ProcessResult]) -> str:
       font-size: 0.9rem;
       font-weight: 600;
     }}
+    .summary strong {{ color: var(--heading); }}
+    .summary-stats {{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }}
     .legend {{
       display: flex;
       gap: 10px;
@@ -335,11 +431,24 @@ def render_html_report(results: list[ProcessResult]) -> str:
       display: flex;
       justify-content: space-between;
       gap: 16px;
-      align-items: center;
+      align-items: flex-start;
       flex-wrap: wrap;
       padding: 12px 16px;
       border-bottom: 1px solid var(--border);
       background: var(--surface-subtle);
+    }}
+    .file-header-main {{
+      display: grid;
+      gap: 10px;
+      flex: 1 1 420px;
+      min-width: 280px;
+    }}
+    .file-header-meta {{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }}
     .file-header h2 {{
       margin: 0;
@@ -359,6 +468,27 @@ def render_html_report(results: list[ProcessResult]) -> str:
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }}
+    .diff-stat {{
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1;
+    }}
+    .stat-added {{
+      color: var(--add-fg);
+      border-color: #b7dfc1;
+      background: #f1fbf4;
+    }}
+    .stat-removed {{
+      color: var(--remove-fg);
+      border-color: #f1b8ae;
+      background: #fff5f4;
+    }}
     .status-updated {{
       color: var(--add-fg);
       border-color: #b7dfc1;
@@ -373,6 +503,30 @@ def render_html_report(results: list[ProcessResult]) -> str:
       background: #fff5f4;
     }}
     .table-wrap {{ overflow-x: auto; background: var(--surface); }}
+    .diff-overview {{
+      position: relative;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #eaeef2;
+      box-shadow: inset 0 0 0 1px rgba(208, 215, 222, 0.9);
+    }}
+    .overview-empty {{
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #edf1f5 0%, #f7f9fb 100%);
+    }}
+    .overview-segment {{
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+    }}
+    .seg-add {{ background: #2da44e; }}
+    .seg-remove {{ background: #cf222e; }}
+    .seg-change {{ background: #bf8700; }}
     .diff-table {{
       width: 100%;
       border-collapse: separate;
@@ -422,18 +576,23 @@ def render_html_report(results: list[ProcessResult]) -> str:
       white-space: pre;
       overflow-x: auto;
       word-break: break-word;
+      white-space: pre-wrap;
       min-height: 35px;
+      font-family: consolas, "SFMono-Regular", Menlo, Courier;
     }}
     .line-add {{ background: var(--add-line); }}
     .line-remove {{ background: var(--remove-line); }}
     .diff-add {{
+      /* background: var(--add-bg); */
       color: var(--add-fg);
+      border-radius: 3px;
+      /* box-shadow: inset 0 0 0 1px rgba(17, 99, 41, 0.16); */
     }}
     .diff-remove {{
-      background: var(--remove-bg);
+      /* background: var(--remove-bg); */
       color: var(--remove-fg);
       border-radius: 3px;
-      box-shadow: inset 0 0 0 1px rgba(180, 35, 24, 0.16);
+      /* box-shadow: inset 0 0 0 1px rgba(180, 35, 24, 0.16); */
     }}
     .empty-state {{
       margin-top: 16px;
@@ -458,12 +617,17 @@ def render_html_report(results: list[ProcessResult]) -> str:
     <header class=\"hero\">
       <div class="hero-top">
         <h1>What changed</h1>
-        <div class="summary">{changed_count} file(s) with meaningful diffs</div>
+        <div class="summary-stats">
+          <div class="summary"><strong>{changed_count}</strong> file(s) changed</div>
+          <div class="summary stat-added">+{total_added} line(s)</div>
+          <div class="summary stat-removed">-{total_removed} line(s)</div>
+        </div>
       </div>
       <p>Left is the file from Git HEAD. Right is the cleaned output after formatter-noise reversion, using a side-by-side review layout similar to a code review diff.</p>
       <div class="legend">
         <span class="legend-item"><span class="legend-swatch remove"></span>Removed</span>
         <span class="legend-item"><span class="legend-swatch add"></span>Added</span>
+        <span class="legend-item"><span class="legend-swatch change" style="background: var(--change-line); border-color: #f2cf5b;"></span>Changed block</span>
       </div>
     </header>
     {''.join(entries)}

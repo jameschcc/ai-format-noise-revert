@@ -86,6 +86,8 @@ If you pass `--no-report`, the tool skips report generation and does not open th
 
 - Left side: file content from Git `HEAD`
 - Right side: cleaned output after formatting noise is reverted
+- Top summary: changed files, added lines, removed lines
+- Per-file overview bar: rough distribution of changes across the file
 - Red highlights: removed code
 - Green highlights: added code
 
