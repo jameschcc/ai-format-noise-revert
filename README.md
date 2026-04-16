@@ -1,0 +1,91 @@
+# ai-format-noise-revert
+
+**Revert AI-generated formatting noise. Keep the logic, drop the churn.**
+
+AI agents often make real code edits and then run a formatter across the file.
+This tool compares your working tree file against the version in Git `HEAD`, keeps the new logic, and restores the original formatting style for unchanged code.
+
+## Why Use This?
+
+- 🚫 **Eliminate junk diffs**: Collapse formatter-only changes back to the style already in your repo.
+- 🛠 **Git-backed**: Uses the file in `HEAD` as the source of truth for formatting.
+- ⚡ **Lightweight**: Pure Python, no `node_modules` or formatter-specific runtime required.
+- 🎯 **Targeted**: Keeps token-level logic changes while reusing original spacing around unchanged code.
+
+## How It Works
+
+1. Read the current file from disk.
+2. Read the same file from Git `HEAD`.
+3. Tokenize both versions while ignoring whitespace-only differences.
+4. Rebuild the file by reusing original formatting for unchanged token sequences and current text for changed token sequences.
+
+This makes the tool useful after formatter noise from tools like `dart format`, `black`, `autopep8`, `prettier`, or `google-java-format`.
+
+## Installation
+
+### Install via pip (Recommended)
+```bash
+pip install ai-format-noise-revert
+```
+
+### Install from Source (for development)
+```bash
+git clone https://github.com/your-username/ai-format-noise-revert.git
+cd ai-format-noise-revert
+pip install .
+```
+
+### Development Setup
+```bash
+python -m unittest discover -s tests
+```
+
+## Usage
+
+### Basic Usage
+```bash
+# Revert formatting noise in a single tracked file
+ai-fmt-revert --file path/to/your/file.dart
+
+# Revert every supported tracked file in a directory
+ai-fmt-revert --dir path/to/your/src
+
+# Keep a .bak copy before rewriting files
+ai-fmt-revert --dir lib --backup --verbose
+```
+
+### Options
+| Option | Description |
+| :--- | :--- |
+| `-f, --file` | Path to a single file (required if `--dir` is not used) |
+| `-d, --dir` | Path to a directory (processes all files recursively) |
+| `-b, --backup` | Create a backup of the original file (e.g., `file.dart.bak`) |
+| `-v, --verbose` | Enable verbose output |
+| `-h, --help` | Show help message |
+
+## Requirements
+
+- The target file must live inside a Git repository.
+- The target file must already exist in `HEAD`.
+- The current implementation processes these extensions: `.dart`, `.java`, `.js`, `.jsx`, `.mjs`, `.py`, `.ts`, `.tsx`.
+
+## Example Workflow
+1. Use AI Agent to modify code (logic changes + auto-formatting).
+2. Run: `ai-fmt-revert --dir lib/ --backup`
+3. Review diff — only **actual logic changes** remain.
+
+## Supported Formats
+- **Dart/Flutter**: `.dart`
+- **Python**: `.py`
+- **JavaScript/TypeScript**: `.js`, `.jsx`, `.mjs`, `.ts`, `.tsx`
+- **Java**: `.java`
+
+## Limitations
+
+- This version relies on Git `HEAD`; it does not infer an original style from untracked files.
+- It is best when the main noise is whitespace and line-wrapping churn around otherwise related code.
+- Very large structural rewrites can still require manual review.
+
+## License
+MIT
+
